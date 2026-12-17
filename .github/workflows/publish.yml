@@ -114,7 +114,7 @@ jobs:
         needs.publish.outputs.tags != '' ||
         contains(needs.*.result, 'failure') ||
         contains(needs.*.result, 'cancelled')) }}
-    uses: iwstkhr/shared-config/.github/workflows/slack-notify.yml@main
+    uses: iwstkhr/shared-config/.github/workflows/slack-notify.yml@c43ee9beadfd2dce27a90e1e330b06198065b939 # main
     with:
       status: ${{ contains(needs.*.result, 'failure') && 'failure' || contains(needs.*.result, 'cancelled') && 'cancelled' || 'success' }}
       message: ${{ needs.publish.outputs.tags != '' && format('Published {0}', needs.publish.outputs.tags) || needs.publish.result == 'success' && 'No new package versions to publish' || '' }}
