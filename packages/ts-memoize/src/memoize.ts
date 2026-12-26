@@ -1,30 +1,26 @@
 export function memoize<Args extends unknown[], Result>(
   func: (...args: Args) => Result,
 ) {
-  let prevArgs: string | undefined;
-  let prevValue: Result | undefined;
+  let cache: { key: string; value: Result } | undefined;
 
   return (...args: Args): Result => {
-    const currentArgs = serializeArgs(args);
-    if (prevArgs !== undefined && prevArgs === currentArgs) {
-      return prevValue as Result;
+    const key = serializeArgs(args);
+    if (cache?.key === key) {
+      return cache.value;
     }
 
-    const currentValue = func(...args);
+    const value = func(...args);
+    cache = { key, value };
 
-    prevArgs = currentArgs;
-    prevValue = currentValue;
-
-    if (currentValue instanceof Promise) {
-      currentValue.catch(() => {
-        if (prevArgs === currentArgs && prevValue === currentValue) {
-          prevArgs = undefined;
-          prevValue = undefined;
+    if (value instanceof Promise) {
+      value.catch(() => {
+        if (cache?.key === key && cache.value === value) {
+          cache = undefined;
         }
       });
     }
 
-    return currentValue;
+    return value;
   };
 }
 
@@ -33,22 +29,12 @@ function serializeArgs(args: unknown[]) {
 }
 
 function serializeValue(value: unknown) {
-  if (value === undefined) {
-    return { __tsMemoizeType: 'undefined' };
-  }
+  const isNonFiniteNumber =
+    typeof value === 'number' && !Number.isFinite(value);
 
-  if (typeof value === 'number') {
-    if (Number.isNaN(value)) {
-      return { __tsMemoizeType: 'NaN' };
-    }
-
-    if (value === Infinity) {
-      return { __tsMemoizeType: 'Infinity' };
-    }
-
-    if (value === -Infinity) {
-      return { __tsMemoizeType: '-Infinity' };
-    }
+  // JSON.stringify drops these values or turns them into null, so use distinct markers
+  if (value === undefined || isNonFiniteNumber) {
+    return { __tsMemoizeType: String(value) };
   }
 
   return value;
