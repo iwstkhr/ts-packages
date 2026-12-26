@@ -53,6 +53,13 @@ describe('parseViewBox', () => {
     expect(parseViewBox('0 0 100 50')).toEqual({ width: 100, height: 50 });
     expect(parseViewBox('0,0,80,40')).toEqual({ width: 80, height: 40 });
   });
+
+  test.each(['0, 0, 100, 50', '0 , 0 , 100 , 50'])(
+    'treats a comma with surrounding spaces as one separator in %j',
+    (value) => {
+      expect(parseViewBox(value)).toEqual({ width: 100, height: 50 });
+    },
+  );
 });
 
 describe('resolveScale', () => {

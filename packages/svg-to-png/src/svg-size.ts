@@ -69,7 +69,7 @@ export function parseViewBox(value: string | null) {
 
   const [, , width, height] = value
     .trim()
-    .split(/\s+|,/)
+    .split(/\s*,\s*|\s+/)
     .map((part) => Number(part));
 
   if (!Number.isFinite(width) || !Number.isFinite(height)) {
