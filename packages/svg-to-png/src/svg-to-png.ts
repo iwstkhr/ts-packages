@@ -1,4 +1,10 @@
-import { resolveScale, resolveSvgSize, type SvgInput } from './svg-size.js';
+import {
+  assertPositiveFinite,
+  resolveScale,
+  resolveSvgSize,
+  type SvgInput,
+  type SvgSize,
+} from './svg-size.js';
 
 export type { SvgInput, SvgSize } from './svg-size.js';
 
@@ -22,26 +28,8 @@ export async function svgToPngBlob(
   assertBrowserSupport();
 
   const svg = serializeSvg(input);
-  const { width, height } = resolveSvgSize(input, options);
-  const scale = resolveScale(options.scale);
-
-  const canvasWidth = Math.round(width * scale);
-  const canvasHeight = Math.round(height * scale);
-  if (!Number.isFinite(canvasWidth) || canvasWidth <= 0) {
-    throw new Error('Canvas width must be finite and at least 1 pixel.');
-  }
-  if (!Number.isFinite(canvasHeight) || canvasHeight <= 0) {
-    throw new Error('Canvas height must be finite and at least 1 pixel.');
-  }
-
-  const canvas = document.createElement('canvas');
-  canvas.width = canvasWidth;
-  canvas.height = canvasHeight;
-
-  const context = canvas.getContext('2d');
-  if (context === null) {
-    throw new Error('Failed to create a 2D canvas context.');
-  }
+  const { width, height } = resolveCanvasSize(input, options);
+  const { canvas, context } = createCanvas(width, height);
 
   if (options.backgroundColor !== undefined) {
     context.fillStyle = options.backgroundColor;
@@ -64,6 +52,37 @@ function serializeSvg(input: SvgInput) {
   }
 
   return new XMLSerializer().serializeToString(input);
+}
+
+function resolveCanvasSize(input: SvgInput, options: SvgToPngOptions): SvgSize {
+  const size = resolveSvgSize(input, options);
+  const scale = resolveScale(options.scale);
+
+  const width = Math.round(size.width * scale);
+  const height = Math.round(size.height * scale);
+  assertPositiveFinite(
+    width,
+    'Canvas width must be finite and at least 1 pixel.',
+  );
+  assertPositiveFinite(
+    height,
+    'Canvas height must be finite and at least 1 pixel.',
+  );
+
+  return { width, height };
+}
+
+function createCanvas(width: number, height: number) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+
+  const context = canvas.getContext('2d');
+  if (context === null) {
+    throw new Error('Failed to create a 2D canvas context.');
+  }
+
+  return { canvas, context };
 }
 
 function loadImage(source: string) {

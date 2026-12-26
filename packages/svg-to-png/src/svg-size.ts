@@ -5,10 +5,7 @@ export type SvgSize = {
   width: number;
 };
 
-export type SvgSizeOptions = {
-  height?: number;
-  width?: number;
-};
+export type SvgSizeOptions = Partial<SvgSize>;
 
 export function resolveSvgSize(
   input: SvgInput,
@@ -23,23 +20,22 @@ export function resolveSvgSize(
     height ??= size.height;
   }
 
-  if (!Number.isFinite(width) || width <= 0) {
-    throw new Error('SVG width must be greater than 0.');
-  }
-
-  if (!Number.isFinite(height) || height <= 0) {
-    throw new Error('SVG height must be greater than 0.');
-  }
+  assertPositiveFinite(width, 'SVG width must be greater than 0.');
+  assertPositiveFinite(height, 'SVG height must be greater than 0.');
 
   return { width, height };
 }
 
 export function resolveScale(scale = 1) {
-  if (!Number.isFinite(scale) || scale <= 0) {
-    throw new Error('scale must be greater than 0.');
-  }
+  assertPositiveFinite(scale, 'scale must be greater than 0.');
 
   return scale;
+}
+
+export function assertPositiveFinite(value: number, message: string) {
+  if (!Number.isFinite(value) || value <= 0) {
+    throw new Error(message);
+  }
 }
 
 export function readSvgSize(input: SvgInput): SvgSize {
