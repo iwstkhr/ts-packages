@@ -10,11 +10,13 @@ export function memoize<Args extends unknown[], Result>(
     }
 
     const value = func(...args);
-    cache = { key, value };
+    const entry = { key, value };
+    cache = entry;
 
     if (value instanceof Promise) {
       value.catch(() => {
-        if (cache?.key === key && cache.value === value) {
+        // Keep a newer entry that replaced this one
+        if (cache === entry) {
           cache = undefined;
         }
       });
